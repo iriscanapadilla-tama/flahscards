@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Euskera Flashcards</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: Arial, sans-serif; background:#F7F4EF; min-height:100vh; }
+
+.nav { background:#1B4332; color:white; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
+.nav h1 { font-size:18px; font-weight:bold; }
+.nav-tabs { display:flex; gap:8px; }
+.nav-btn { padding:6px 14px; border:1.5px solid rgba(255,255,255,0.3); border-radius:20px; background:transparent; color:white; font-size:13px; cursor:pointer; transition:all 0.2s; }
+.nav-btn.active, .nav-btn:hover { background:rgba(255,255,255,0.2); border-color:white; }
+
+.screen { display:none; padding:20px; max-width:600px; margin:0 auto; }
+.screen.active { display:block; }
+
+.stats { display:flex; justify-content:center; gap:32px; margin-bottom:20px; text-align:center; }
+.stat-num { font-size:24px; font-weight:bold; }
+.stat-num.green { color:#2D6A4F; }
+.stat-num.red { color:#C0392B; }
+.stat-label { font-size:11px; color:#9CA3AF; text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+
+.progress-bar { background:#E5E7EB; border-radius:10px; height:6px; margin-bottom:6px; }
+.progress-fill { background:#2D6A4F; height:6px; border-radius:10px; transition:width 0.4s; }
+.progress-text { font-size:12px; color:#9CA3AF; text-align:center; margin-bottom:20px; }
+
+.card-area { perspective:1000px; margin-bottom:16px; }
+.card { width:100%; height:210px; position:relative; cursor:pointer; transform-style:preserve-3d; transition:transform 0.5s; }
+.card.flipped { transform:rotateY(180deg); }
+.card-face { position:absolute; width:100%; height:100%; backface-visibility:hidden; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.1); }
+.card-front { background:white; border:2px solid #E5E7EB; }
+.card-back { background:#1B4332; color:white; transform:rotateY(180deg); }
+.card-lang { font-size:11px; font-weight:bold; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:12px; opacity:0.5; }
+.card-word { font-size:34px; font-weight:bold; color:#1B4332; text-align:center; }
+.card-back .card-word { color:white; }
+.card-back .card-lang { color:rgba(255,255,255,0.6); }
+.card-hint { font-size:13px; color:#9CA3AF; margin-top:8px; font-style:italic; text-align:center; }
+.card-back .card-hint { color:rgba(255,255,255,0.6); }
+.tap-hint { font-size:12px; color:#9CA3AF; text-align:center; margin-bottom:14px; }
+
+.card-actions { display:flex; gap:12px; margin-bottom:16px; }
+.action-btn { flex:1; padding:14px; border:none; border-radius:12px; font-size:15px; font-weight:bold; cursor:pointer; transition:all 0.2s; }
+.btn-repeat { background:#FFEBEE; color:#C62828; }
+.btn-repeat:hover { background:#FFCDD2; }
+.btn-know { background:#E8F5E9; color:#2E7D32; }
+.btn-know:hover { background:#C8E6C9; }
+
+.empty-state { text-align:center; padding:60px 20px; color:#9CA3AF; }
+.empty-state h3 { font-size:18px; margin-bottom:8px; color:#374151; }
+
+.round-end { text-align:center; padding:36px 20px; background:white; border-radius:16px; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
+.round-end h2 { color:#1B4332; font-size:20px; margin-bottom:6px; }
+.round-score { font-size:52px; font-weight:bold; color:#2D6A4F; margin:10px 0; }
+.round-end p { color:#6B7280; font-size:14px; margin-bottom:20px; }
+.btn-newround { background:#1B4332; color:white; border:none; padding:12px 28px; border-radius:10px; cursor:pointer; font-size:15px; font-weight:bold; }
+.btn-newround:hover { background:#2D6A4F; }
+
+/* ADMIN */
+.admin-section { background:white; border-radius:14px; padding:20px; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+.admin-section h3 { color:#1B4332; font-size:16px; margin-bottom:14px; font-weight:bold; }
+.form-row { display:flex; gap:10px; margin-bottom:10px; }
+.input { flex:1; padding:10px 14px; border:1.5px solid #E5E7EB; border-radius:8px; font-size:14px; font-family:Arial,sans-serif; color:#374151; }
+.input:focus { outline:none; border-color:#2D6A4F; }
+.add-btn { width:100%; padding:10px; background:#2D6A4F; color:white; border:none; border-radius:8px; font-size:14px; font-weight:bold; cursor:pointer; }
+.add-btn:hover { background:#1B4332; }
+.word-list { max-height:340px; overflow-y:auto; }
+.word-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #F3F4F6; }
+.word-item:last-child { border-bottom:none; }
+.word-eu { font-weight:bold; color:#1B4332; font-size:15px; flex:1; }
+.word-es { color:#6B7280; font-size:14px; flex:1; }
+.del-btn { background:none; border:none; color:#F87171; cursor:pointer; font-size:16px; padding:4px; }
+.del-btn:hover { color:#C0392B; }
+.import-area { width:100%; padding:12px; border:1.5px solid #E5E7EB; border-radius:8px; font-size:13px; font-family:monospace; color:#374151; resize:vertical; min-height:100px; }
+.import-hint { font-size:12px; color:#9CA3AF; margin-bottom:8px; }
+.import-btn { width:100%; padding:10px; background:#2D6A4F; color:white; border:none; border-radius:8px; font-size:14px; font-weight:bold; cursor:pointer; margin-top:8px; }
+.import-btn:hover { background:#1B4332; }
+
+.toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#1B4332; color:white; padding:10px 20px; border-radius:10px; font-size:14px; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:999; white-space:nowrap; }
+.toast.show { opacity:1; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <h1>Euskera Flashcards</h1>
+  <div class="nav-tabs">
+    <button class="nav-btn active" onclick="showScreen('study', event)">Estudiar</button>
+    <button class="nav-btn" onclick="showScreen('admin', event)">Mis palabras</button>
+  </div>
+</div>
+
+<!-- STUDY -->
+<div class="screen active" id="study">
+  <div class="stats">
+    <div><div class="stat-num green" id="statKnow">0</div><div class="stat-label">Ya las sé</div></div>
+    <div><div class="stat-num red" id="statRepeat">0</div><div class="stat-label">A repetir</div></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="progress-text" id="progressText">Cargando...</div>
+  <div id="studyContent"></div>
+</div>
+
+<!-- ADMIN -->
+<div class="screen" id="admin">
+  <div class="admin-section">
+    <h3>Agregar palabra</h3>
+    <div class="form-row">
+      <input class="input" id="inputEu" placeholder="Palabra en euskera" />
+      <input class="input" id="inputEs" placeholder="Traducción en español" />
+    </div>
+    <input class="input" id="inputHint" placeholder="Pronunciación (opcional)" style="width:100%; margin-bottom:10px;" />
+    <button class="add-btn" onclick="addWord()">+ Agregar</button>
+  </div>
+
+  <div class="admin-section">
+    <h3>Importar lista (euskera | español)</h3>
+    <p class="import-hint">Una palabra por línea separada por |. Ejemplo:<br>kaixo | Hola<br>agur | Adiós</p>
+    <textarea class="import-area" id="importArea" placeholder="kaixo | Hola&#10;agur | Adiós&#10;bai | Sí"></textarea>
+    <button class="import-btn" onclick="importWords()">Importar palabras</button>
+  </div>
+
+  <div class="admin-section">
+    <h3>Mis palabras (<span id="wordCount">0</span>)</h3>
+    <div class="word-list" id="wordList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STORAGE (palabras persisten, progreso no) ────────────────
+function loadWords() {
+  try { return JSON.parse(localStorage.getItem('eu_words') || '[]'); }
+  catch(e) { return []; }
+}
+function saveWords(w) { localStorage.setItem('eu_words', JSON.stringify(w)); }
+
+const defaultWords = [
+  { eu:'kaixo', es:'Hola', hint:'kaisho' },
+  { eu:'agur', es:'Adiós', hint:'agur' },
+  { eu:'egun on', es:'Buenos días', hint:'egún on' },
+  { eu:'gabon', es:'Buenas noches', hint:'gabón' },
+  { eu:'bai', es:'Sí', hint:'bai' },
+  { eu:'ez', es:'No', hint:'es' },
+  { eu:'eskerrik asko', es:'Muchas gracias', hint:'eskerrik asko' },
+  { eu:'mesedez', es:'Por favor', hint:'mesédes' },
+  { eu:'barkatu', es:'Perdón', hint:'barkátu' },
+  { eu:'ondo', es:'Bien', hint:'óndo' },
+];
+if (!localStorage.getItem('eu_words')) saveWords(defaultWords);
+
+// ── ESTADO DE RONDA (solo en memoria, se borra al salir) ─────
+let roundDeck = [];   // tarjetas que quedan por saber
+let knowCount = 0;
+let repeatCount = 0;
+let totalInRound = 0;
+let flipped = false;
+
+function startRound() {
+  const words = loadWords();
+  if (words.length === 0) { renderEmpty(); return; }
+  // Crear mazo mezclado con dirección aleatoria
+  roundDeck = words.map(w => ({
+    ...w,
+    mode: Math.random() > 0.5 ? 'eu-es' : 'es-eu'
+  }));
+  roundDeck.sort(() => Math.random() - 0.5);
+  totalInRound = roundDeck.length;
+  knowCount = 0;
+  repeatCount = 0;
+  updateStats();
+  showCard();
+}
+
+function updateStats() {
+  document.getElementById('statKnow').textContent = knowCount;
+  document.getElementById('statRepeat').textContent = repeatCount;
+  const done = knowCount + repeatCount;
+  const pct = totalInRound > 0 ? Math.round((knowCount / totalInRound) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent =
+    `${roundDeck.length} restantes · ${knowCount} dominadas de ${totalInRound}`;
+}
+
+function showCard() {
+  const content = document.getElementById('studyContent');
+
+  if (roundDeck.length === 0) {
+    showRoundEnd();
+    return;
+  }
+
+  const card = roundDeck[0];
+  const isEuEs = card.mode === 'eu-es';
+  const frontWord = isEuEs ? card.eu : card.es;
+  const frontLang = isEuEs ? 'EUSKERA' : 'ESPAÑOL';
+  const backWord = isEuEs ? card.es : card.eu;
+  const backLang = isEuEs ? 'ESPAÑOL' : 'EUSKERA';
+  const hintText = card.hint && isEuEs ? `Pronunciación: ${card.hint}` : '';
+
+  flipped = false;
+  content.innerHTML = `
+    <p class="tap-hint">Toca la tarjeta para ver la respuesta</p>
+    <div class="card-area">
+      <div class="card" id="flashcard" onclick="flipCard()">
+        <div class="card-face card-front">
+          <div class="card-lang">${frontLang}</div>
+          <div class="card-word">${frontWord}</div>
+          ${hintText ? `<div class="card-hint">${hintText}</div>` : ''}
+        </div>
+        <div class="card-face card-back">
+          <div class="card-lang">${backLang}</div>
+          <div class="card-word">${backWord}</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-actions" id="cardActions" style="display:none">
+      <button class="action-btn btn-repeat" onclick="markCard('repeat')">↩ Repetir</button>
+      <button class="action-btn btn-know" onclick="markCard('know')">✓ Ya la sé</button>
+    </div>
+  `;
+}
+
+function flipCard() {
+  const card = document.getElementById('flashcard');
+  if (!card) return;
+  flipped = !flipped;
+  card.classList.toggle('flipped', flipped);
+  if (flipped) document.getElementById('cardActions').style.display = 'flex';
+}
+
+function markCard(result) {
+  const card = roundDeck.shift(); // sacar la primera
+  if (result === 'know') {
+    knowCount++;
+    // No la volvemos a agregar → sale de la ronda
+  } else {
+    repeatCount++;
+    // La mandamos al final del mazo para repetir
+    card.mode = Math.random() > 0.5 ? 'eu-es' : 'es-eu';
+    roundDeck.push(card);
+  }
+  updateStats();
+  showCard();
+}
+
+function showRoundEnd() {
+  const content = document.getElementById('studyContent');
+  const msgs = [
+    [0, 49, 'Seguí practicando, vas a mejorar.'],
+    [50, 74, '¡Buen avance! Ya dominás más de la mitad.'],
+    [75, 89, '¡Muy bien! Casi las tenés todas.'],
+    [90, 100, '¡Excelente! Dominás el mazo completo.'],
+  ];
+  const pct = Math.round((knowCount / totalInRound) * 100);
+  const msg = msgs.find(([a, b]) => pct >= a && pct <= b);
+  content.innerHTML = `
+    <div class="round-end">
+      <h2>Ronda completada</h2>
+      <div class="round-score">${knowCount}/${totalInRound}</div>
+      <p>${msg ? msg[2] : ''}</p>
+      <button class="btn-newround" onclick="startRound()">Nueva ronda</button>
+    </div>
+  `;
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('progressText').textContent = `Ronda terminada · ${knowCount} de ${totalInRound} dominadas`;
+}
+
+function renderEmpty() {
+  document.getElementById('studyContent').innerHTML =
+    `<div class="empty-state"><h3>No tenés palabras todavía</h3><p>Andá a "Mis palabras" y agregá tu primera palabra.</p></div>`;
+}
+
+// ── ADMIN ────────────────────────────────────────────────────
+function addWord() {
+  const eu = document.getElementById('inputEu').value.trim();
+  const es = document.getElementById('inputEs').value.trim();
+  const hint = document.getElementById('inputHint').value.trim();
+  if (!eu || !es) { showToast('Ingresá la palabra y su traducción.'); return; }
+  const words = loadWords();
+  words.push({ eu, es, hint });
+  saveWords(words);
+  document.getElementById('inputEu').value = '';
+  document.getElementById('inputEs').value = '';
+  document.getElementById('inputHint').value = '';
+  renderWordList();
+  showToast('Palabra agregada.');
+}
+
+function importWords() {
+  const raw = document.getElementById('importArea').value.trim();
+  if (!raw) return;
+  const lines = raw.split('\n').filter(l => l.trim());
+  const words = loadWords();
+  let added = 0;
+  lines.forEach(line => {
+    const sep = line.includes('|') ? '|' : ',';
+    const parts = line.split(sep).map(p => p.trim());
+    if (parts.length >= 2 && parts[0] && parts[1]) {
+      words.push({ eu: parts[0], es: parts[1], hint: parts[2] || '' });
+      added++;
+    }
+  });
+  saveWords(words);
+  document.getElementById('importArea').value = '';
+  renderWordList();
+  showToast(`${added} palabras importadas.`);
+}
+
+function deleteWord(idx) {
+  const words = loadWords();
+  words.splice(idx, 1);
+  saveWords(words);
+  renderWordList();
+  showToast('Palabra eliminada.');
+}
+
+function renderWordList() {
+  const words = loadWords();
+  document.getElementById('wordCount').textContent = words.length;
+  const list = document.getElementById('wordList');
+  if (words.length === 0) {
+    list.innerHTML = '<p style="color:#9CA3AF;font-size:14px;text-align:center;padding:20px;">Todavía no tenés palabras.</p>';
+    return;
+  }
+  list.innerHTML = words.map((w, i) => `
+    <div class="word-item">
+      <span class="word-eu">${w.eu}</span>
+      <span class="word-es">${w.es}</span>
+      <button class="del-btn" onclick="deleteWord(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+// ── HELPERS ──────────────────────────────────────────────────
+function showScreen(id, e) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (e && e.target) e.target.classList.add('active');
+  if (id === 'admin') renderWordList();
+  if (id === 'study') startRound();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── INIT ─────────────────────────────────────────────────────
+startRound();
+</script>
+</body>
+</html>
